@@ -14,7 +14,7 @@ The pilot team's 18 players exist only as a WhatsApp group. Nobody has a record 
 
 **In scope**
 
-- Sign-in with Google; sign-in with an email magic link when email sending is set up (BR-FOUND-2).
+- Sign-in with Google; sign-in with an email magic link once email sign-in is enabled in the auth settings (BR-FOUND-2).
 - One-time creation of the team and its first captain/admin, using a setup code.
 - One team invite link: joining with it, and the admin regenerating it.
 - Membership: a set of roles, active/removed status, and the MWCL-registered flag.
@@ -45,7 +45,7 @@ The pilot team's 18 players exist only as a WhatsApp group. Nobody has a record 
 | Entity | What it holds | Source |
 |---|---|---|
 | Profile | One per login. Full name, phone, photo, playing role (batter, bowler, all-rounder, keeper). | PD, Basics; PD, Data model |
-| Team | Name, league, season. Exactly one per deployment in the MVP. | PD, Data model; PD non-goals |
+| Team | Name, league, season. The app creates one per deployment in the MVP (BR-FOUND-3). | PD, Data model; PD non-goals |
 | Membership | Links a person to a team: a **set of roles**, a status (`active` or `removed`), the MWCL-registered flag and the date joined. One per person per team. | PD, Data model; A-2026-11-30 (roles as a set; flag on membership) |
 | Invite link | The team's single current join link. | PD, Basics; A-2026-11-30 |
 | Audit entry | Team, who acted, the action, the entity it applies to, the state before and after, and the time. | PD, Data model (`audit_log`) |
@@ -79,13 +79,16 @@ A removed membership is kept so that past records (XIs, duties, audit entries) s
 
 - *Pre:* signed in; no team exists; a valid setup code is configured (§9).
 - 1. The person enters the setup code, team name, league (prefilled "MWCL") and season.
-- 2. The code is checked against the configured one.
-- 3. In one transaction:
+- 2. Checks run in this order, and the first failure is returned:
+  - a team already exists → `SETUP_ALREADY_CLAIMED`;
+  - no setup code configured, or one under 32 characters → `SETUP_DISABLED`;
+  - entered code differs from the configured one → `SETUP_CODE_INVALID`.
+- 3. In one transaction, which re-checks that no team exists:
   - the team is created;
   - the person gets an active membership with roles {player, captain, admin}, MWCL-registered unset;
   - an invite link is issued;
   - an audit entry `team.created` is written.
-- *Post:* one team exists. From now on any claim fails with `SETUP_ALREADY_CLAIMED`, whatever code is entered.
+- *Post:* a team exists, so every later claim fails at step 2 with `SETUP_ALREADY_CLAIMED`, whatever code is entered.
 
 **S3. Join via invite link**
 
@@ -161,16 +164,16 @@ A removed membership is kept so that past records (XIs, duties, audit entries) s
 | # | Rule | Source |
 |---|---|---|
 | BR-FOUND-1 | Google sign-in MUST be available. | PD, Basics; PD, Roadmap 1 |
-| BR-FOUND-2 | Email magic-link sign-in MUST be offered only when email sign-in is switched on (§9). When it is off, the option isn't shown and a direct request fails with `EMAIL_SIGNIN_UNAVAILABLE`. **[DIRECTIONAL]**: assumes custom SMTP lands after week 1; the built-in Supabase email only reaches the project's own team members. | PD, Free-tier limits; PD, Roadmap 1 |
-| BR-FOUND-3 | A deployment MUST hold at most one team. Setup MUST succeed at most once, and setup MUST be impossible while no valid setup code is configured. | PD non-goals; A-2026-11-30 |
+| BR-FOUND-2 | Email magic-link sign-in is governed by one switch: whether email sign-in is enabled in the auth provider's settings (§9). While it is disabled, the option isn't shown and the auth provider refuses magic-link requests. **[DIRECTIONAL]**: assumes custom SMTP lands after week 1; the built-in Supabase email only reaches the project's own team members. | PD, Free-tier limits; PD, Roadmap 1 |
+| BR-FOUND-3 | Setup MUST create a team only while no team exists, and the app MUST offer no other way to create one. Setup MUST be impossible while no valid setup code is configured. Membership and access rules MUST still work for several teams, because the PD data model allows multi-team. | PD non-goals; PD, Data model; A-2026-11-30 |
 | BR-FOUND-4 | Each team MUST have exactly one working invite link. Joining with it gives roles {player} at once, with no approval step. The link doesn't expire by itself. | A-2026-11-30 |
 | BR-FOUND-5 | A person MUST hold at most one membership per team. | PD, Data model ("drives every RLS check") |
 | BR-FOUND-6 | Only active members MAY read a team's data. A removed member or a non-member reading team data gets no rows, not an error. | PD, Security checklist; CONV |
 | BR-FOUND-7 | Every role set MUST be non-empty and include `player`. **[DIRECTIONAL]**: non-playing admins are out of scope; see §11. | PD role table (every role holds all Player rights) |
-| BR-FOUND-8 | A team MUST always have at least one active member holding `admin`. This MUST hold when two changes run at the same time. | Derived from BR-FOUND-3: setup can't run again, so a team with no admin could never be administered |
+| BR-FOUND-8 | A team MUST always have at least one active member holding `admin`. This MUST hold when two changes run at the same time. **[DIRECTIONAL]**: proposed, awaiting Anshuman's approval | Derived from BR-FOUND-3: setup can't run again, so a team with no admin could never be administered |
 | BR-FOUND-9 | Only `admin` MAY change roles, remove or restore members, or regenerate the invite link. Only `captain` or `admin` MAY set the MWCL-registered flag. | PD role table, last row; A-2026-11-30 (flag) |
 | BR-FOUND-10 | A phone number MUST be visible only to people who share an active membership with its owner in at least one team. Name, photo and playing role are visible to anyone who has an active membership in a team where the subject has any membership. | PD, Security checklist ("phone numbers visible to teammates only") |
-| BR-FOUND-11 | Full name is required, 1–80 characters after trimming. | **[DIRECTIONAL]** |
+| BR-FOUND-11 | Full name MAY be empty on a new profile, but a member can't reach Home until it's set (S3 step 4), and a profile save can't clear it. When set, it is 1–80 characters after trimming. | **[DIRECTIONAL]** |
 | BR-FOUND-12 | Phone is optional. When given, it MUST be a valid number and is stored in international format, assuming US (+1) when no country code is given. | **[DIRECTIONAL]**: the pilot team plays in the US (PD, F2 example venue) |
 | BR-FOUND-13 | A profile photo MUST be JPEG, PNG or WebP and at most 2 MB. | **[DIRECTIONAL]**: keeps 18–50 photos far below the free storage cap |
 | BR-FOUND-14 | Every change in S2–S8 MUST write its audit entry in the same transaction as the change. A no-op writes no entry. | PD, Data model (`audit_log`: "every … role change"); CONV, multi-table writes |
@@ -207,7 +210,6 @@ Every operation except *Get invite preview* needs a signed-in caller; without on
 | Change would leave the team with no active admin | `LAST_ADMIN` | no |
 | Target member not in this team | `MEMBER_NOT_FOUND` | no |
 | Remove on a removed member / restore on an active one | `MEMBER_NOT_ACTIVE` / `MEMBER_NOT_REMOVED` | no |
-| Magic link requested while email sign-in is off | `EMAIL_SIGNIN_UNAVAILABLE` | no |
 | Database unreachable or timed out | `UNAVAILABLE` | yes, by the user |
 
 Error handling has no owner yet. These codes are this spec's own. When a second spec needs error codes, move the shape (code, message, per-field reasons) into `Docs/CONVENTIONS.md` and point both specs there (CLAUDE.md: "create once a rule has been decided twice").
@@ -251,7 +253,7 @@ All team data is scoped by team. Every rule above is enforced in the database an
 
 ## 8. Non-functional
 
-- **Members per team:** 18 expected, 50 supported with no paging. Teams per deployment: 1.
+- **Members per team:** 18 expected, 50 supported with no paging. Teams created by the app per deployment: 1.
 - **Audit entries from this spec:** under 100 per season.
 - **Photo storage:** at most 50 × 2 MB = 100 MB worst case, inside Supabase's free storage.
 - **Database keep-alive:** at least one read every 24 hours (S11). Supabase pauses free projects after about a week of low activity (PD, Free-tier limits).
@@ -264,8 +266,8 @@ All team data is scoped by team. Every rule above is enforced in the database an
 | Name | Required? | Missing or invalid value does |
 |---|---|---|
 | Supabase project URL and public (anon) key | required | App fails at startup, naming the setting |
-| Setup code (server-only secret) | optional | Shorter than 32 characters or absent → setup closed (`SETUP_DISABLED`). Can be removed once setup is claimed. |
-| Email sign-in switch | optional | Absent means off: the magic-link option is hidden (BR-FOUND-2). Turn it on only after custom SMTP is configured in Supabase. |
+| Setup code (server-only secret) | optional | Shorter than 32 characters or absent → setup closed (`SETUP_DISABLED`). Can be removed once setup is claimed; claims then return `SETUP_ALREADY_CLAIMED` (S2 step 2). |
+| Email sign-in (auth provider setting, with custom SMTP) | optional | Disabled: the magic-link option is hidden and the provider refuses requests (BR-FOUND-2). Enable it only after custom SMTP is configured in Supabase. No app-side copy of this switch. |
 | Keep-alive target and credentials (CI secret) | required for S11 | The daily job fails visibly in CI; the app is unaffected |
 | Google OAuth client | required | Configured in the Supabase dashboard, not the app. Without it, Google sign-in fails at the provider step. |
 
@@ -284,9 +286,9 @@ Membership changes are recorded as audit entries (BR-FOUND-14), not as log event
 | # | Criterion | Tier |
 |---|---|---|
 | AC-1 | A new person signs in with Google, sees the "Not in a team" screen, and has exactly one profile after signing in twice. | e2e |
-| AC-2 | With email sign-in off, the magic-link option isn't shown and a direct request returns `EMAIL_SIGNIN_UNAVAILABLE`. With it on, the option is shown. | integration |
+| AC-2 | With email sign-in disabled in the auth settings, the magic-link option isn't shown and a direct magic-link request is refused by the auth provider. With it enabled, the option is shown. | integration |
 | AC-3 | Claiming setup with the right code creates one team, gives the claimant {player, captain, admin}, issues an invite link and writes `team.created`, all in one transaction. | database |
-| AC-4 | After a team exists, a claim with any code returns `SETUP_ALREADY_CLAIMED`. A wrong code before then returns `SETUP_CODE_INVALID` and logs `setup.claim_rejected`. A code missing or under 32 characters returns `SETUP_DISABLED`. | integration |
+| AC-4 | Error order follows S2 step 2. After a team exists, a claim returns `SETUP_ALREADY_CLAIMED` even with the setup code removed. Before that, a missing or short configured code returns `SETUP_DISABLED`, and a wrong code returns `SETUP_CODE_INVALID`. Each logs `setup.claim_rejected`. | integration |
 | AC-5 | Two simultaneous valid claims produce exactly one team. | database |
 | AC-6 | Joining with the current link creates an active {player} membership and writes `member.joined`. Joining again changes nothing and writes nothing. | database |
 | AC-7 | A brand-new person opens an invite link, signs in with Google, completes their name and lands on Home as a member. | e2e |
@@ -370,8 +372,8 @@ Written in stage 3 (`build-3-plan`).
 | 2026-11-30 | The invite link joins immediately as Player, is reusable, doesn't expire, and an admin can regenerate it. | Fastest path for 18 people from one WhatsApp group; regenerating handles a leaked link. (A-2026-11-30) | Membership has no "pending" status |
 | 2026-11-30 | The MWCL-registered flag lives on the membership and only captain or admin set it. | It gates umpire eligibility. If players set it themselves, someone could untick it to dodge duty. (A-2026-11-30) | PD Basics bullet and role table updated to match |
 | 2026-11-30 | Removal keeps the membership as `removed`; only an admin restores, with roles reset to {player}. **[DIRECTIONAL]** | Past XIs and duties must still name the person. Restoring with old roles could silently re-grant admin. | BR-FOUND-15 |
-| 2026-11-30 | Magic-link sign-in is behind a switch, off until custom SMTP exists. **[DIRECTIONAL]** | The PD roadmap ships Google only in weeks 1–2, and the built-in Supabase email can't reach players. | BR-FOUND-2; email sign-in switch config |
-| 2026-11-30 | At least one active admin at all times. | Setup can't run twice (BR-FOUND-3), so a team with no admin could never be administered again. | BR-FOUND-8; AC-11 |
+| 2026-11-30 | Magic-link sign-in follows the auth provider's own email setting, disabled until custom SMTP exists. **[DIRECTIONAL]** | The PD roadmap ships Google only in weeks 1–2, and the built-in Supabase email can't reach players. One switch, because the magic-link request goes to the auth provider, not through the app. | BR-FOUND-2 |
+| 2026-11-30 | At least one active admin at all times. **[DIRECTIONAL]**: proposed, awaiting approval | Setup can't run twice (BR-FOUND-3), so a team with no admin could never be administered again. | BR-FOUND-8; AC-11 |
 
 ## 16. Changelog
 

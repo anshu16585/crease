@@ -139,7 +139,7 @@ Postgres on Supabase. Every team-owned table carries `team_id`, and row-level se
 | --- | --- | --- |
 | `profiles` | id (auth user), full\_name, phone, avatar\_url, playing\_role | One per login |
 | `teams` | id, name, league, season | MWCL team for the pilot |
-| `team_members` | team\_id, user\_id, roles (set of player, vice\_captain, captain, admin; always includes player), status (active, removed), is\_league\_registered, joined\_at | Drives every RLS check |
+| `team_members` | team\_id, user\_id, roles (set of player, vice\_captain, captain, admin), status (active, removed), is\_league\_registered, joined\_at | Drives every RLS check |
 | `venues` | id, team\_id, name, address, lat, lng, field\_label, parking\_notes, photo\_url | Reused across fixtures |
 | `fixtures` | id, team\_id, opponent, venue\_id, starts\_at, report\_at, format, availability\_deadline, status | status: scheduled, changed, cancelled, done |
 | `availability` | fixture\_id, user\_id, response (in, out, maybe), note, updated\_at | One row per player per fixture |
