@@ -170,7 +170,7 @@ A removed membership is kept so that past records (XIs, duties, audit entries) s
 | BR-FOUND-5 | A person MUST hold at most one membership per team. | PD, Data model ("drives every RLS check") |
 | BR-FOUND-6 | Only active members MAY read a team's data. A removed member or a non-member reading team data gets no rows, not an error. | PD, Security checklist; CONV |
 | BR-FOUND-7 | Every role set MUST be non-empty and include `player`. **[DIRECTIONAL]**: non-playing admins are out of scope; see §11. | PD role table (every role holds all Player rights) |
-| BR-FOUND-8 | A team MUST always have at least one active member holding `admin`. This MUST hold when two changes run at the same time. **[DIRECTIONAL]**: proposed, awaiting Anshuman's approval | Derived from BR-FOUND-3: setup can't run again, so a team with no admin could never be administered |
+| BR-FOUND-8 | A team MUST always have at least one active member holding `admin`. This MUST hold when two changes run at the same time. | Anshuman, 2026-11-30 (approved). Rationale: setup can't run again (BR-FOUND-3), so a team with no admin could never be administered |
 | BR-FOUND-9 | Only `admin` MAY change roles, remove or restore members, or regenerate the invite link. Only `captain` or `admin` MAY set the MWCL-registered flag. | PD role table, last row; A-2026-11-30 (flag) |
 | BR-FOUND-10 | A phone number MUST be visible only to people who share an active membership with its owner in at least one team. Name, photo and playing role are visible to anyone who has an active membership in a team where the subject has any membership. | PD, Security checklist ("phone numbers visible to teammates only") |
 | BR-FOUND-11 | Full name MAY be empty on a new profile, but a member can't reach Home until it's set (S3 step 4), and a profile save can't clear it. When set, it is 1–80 characters after trimming. | **[DIRECTIONAL]** |
@@ -373,7 +373,7 @@ Written in stage 3 (`build-3-plan`).
 | 2026-11-30 | The MWCL-registered flag lives on the membership and only captain or admin set it. | It gates umpire eligibility. If players set it themselves, someone could untick it to dodge duty. (A-2026-11-30) | PD Basics bullet and role table updated to match |
 | 2026-11-30 | Removal keeps the membership as `removed`; only an admin restores, with roles reset to {player}. **[DIRECTIONAL]** | Past XIs and duties must still name the person. Restoring with old roles could silently re-grant admin. | BR-FOUND-15 |
 | 2026-11-30 | Magic-link sign-in follows the auth provider's own email setting, disabled until custom SMTP exists. **[DIRECTIONAL]** | The PD roadmap ships Google only in weeks 1–2, and the built-in Supabase email can't reach players. One switch, because the magic-link request goes to the auth provider, not through the app. | BR-FOUND-2 |
-| 2026-11-30 | At least one active admin at all times. **[DIRECTIONAL]**: proposed, awaiting approval | Setup can't run twice (BR-FOUND-3), so a team with no admin could never be administered again. | BR-FOUND-8; AC-11 |
+| 2026-11-30 | At least one active admin at all times. Approved by Anshuman. | Setup can't run twice (BR-FOUND-3), so a team with no admin could never be administered again. | BR-FOUND-8; AC-11 |
 
 ## 16. Changelog
 
