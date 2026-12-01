@@ -325,6 +325,8 @@ None of these block the build.
 
 ## 13. Examples
 
+Each example starts from the team in E1's table.
+
 **E1. Last-admin rule (BR-FOUND-8).** Team members:
 
 | Member | Roles |
