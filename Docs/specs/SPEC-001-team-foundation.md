@@ -1,10 +1,10 @@
 # SPEC-001 — Team foundation: sign-in, membership, roles and profiles
 
 > **Key:** FOUND — rule IDs read `BR-FOUND-1`, criteria `AC-1`
-> **Status:** Draft
+> **Status:** Reviewed
 > **Created:** 2026-11-30
-> **Last updated:** 2026-12-01
-> **Sources:** [Product doc](../MWCL%20Club%20App%20—%20MVP%20Spec.md) (Anshuman, Nov 30, 2026) — referred to below as **PD**; Anshuman's answers in the spec sessions of 2026-11-30 and 2026-12-01 — referred to as **A-2026-11-30** and **A-2026-12-01**; `CLAUDE.md` Conventions — **CONV**
+> **Last updated:** 2026-12-02
+> **Sources:** [Product doc](../MWCL%20Club%20App%20—%20MVP%20Spec.md) (Anshuman, Nov 30, 2026) — referred to below as **PD**; Anshuman's answers in the spec sessions of 2026-11-30, 2026-12-01 and 2026-12-02 — referred to as **A-2026-11-30**, **A-2026-12-01** and **A-2026-12-02**; `CLAUDE.md` Conventions — **CONV**
 
 ## 1. Problem
 
@@ -15,7 +15,7 @@ The pilot team's 18 players exist only as a WhatsApp group. Nobody has a record 
 **In scope**
 
 - Sign-in with Google; sign-in with an email magic link once email sign-in is enabled in the auth settings (BR-FOUND-2).
-- One-time creation of the team and its first captain/admin, using a setup code.
+- One-time creation of the team and its first captain/admin, using a setup code, and the operator step that generates that code (§9).
 - One team invite link: joining with it, and the admin regenerating it.
 - Membership: a set of roles, active/removed status, and the MWCL-registered flag.
 - Admin actions: change roles, remove and restore members. Captain/admin action: set the MWCL-registered flag.
@@ -177,7 +177,7 @@ A removed membership is kept so that past records (XIs, duties, audit entries) s
 | BR-FOUND-3 | Setup MUST create a team only while no team exists, and the app MUST offer no other way to create one. Setup MUST be impossible while no setup code hash is stored. The database checks the setup code against a stored one-way hash; the code itself is stored nowhere. Membership and access rules MUST still work for several teams, because the PD data model allows multi-team. | PD non-goals; PD, Data model; A-2026-11-30 (setup claim); A-2026-12-01 (check in the database against a hash) |
 | BR-FOUND-4 | Each team MUST have exactly one working invite link. Joining with it gives roles {player} at once, with no approval step. The link doesn't expire by itself. Its token MUST be generated with at least 32 random characters, and an invalid token MUST reveal nothing about any team. | A-2026-11-30; token strength A-2026-12-01, because a guessed token exposes teammates' phones (BR-FOUND-10) |
 | BR-FOUND-5 | A person MUST hold at most one membership per team. | PD, Data model ("drives every RLS check") |
-| BR-FOUND-6 | Only active members MAY read a team's data. A removed member or a non-member reading team data gets no rows, not an error. | PD, Security checklist; CONV |
+| BR-FOUND-6 | Only active members MAY read a team's data. The exceptions are the yes/no answer to whether any team exists (§7) and the team name shown by a valid invite link (S3). A removed member or a non-member reading team data gets no rows, not an error. | PD, Security checklist; CONV |
 | BR-FOUND-7 | Every role set MUST be non-empty and include `player`. **[DIRECTIONAL]**: non-playing admins are out of scope; see §11. | PD role table (every role holds all Player rights) |
 | BR-FOUND-8 | A team MUST always have at least one active member holding `admin`. This MUST hold when two changes run at the same time. | Anshuman, 2026-11-30 (approved). Rationale: setup can't run again (BR-FOUND-3), so a team with no admin could never be administered |
 | BR-FOUND-9 | Only `admin` MAY change roles, remove or restore members, or regenerate the invite link. Only `captain` or `admin` MAY set the MWCL-registered flag. | PD role table, last row; A-2026-11-30 (flag) |
@@ -185,11 +185,11 @@ A removed membership is kept so that past records (XIs, duties, audit entries) s
 | BR-FOUND-11 | Full name MAY be empty on a new profile. An active member with no full name MUST get the name prompt before any team screen, whichever way they arrive (S1 step 3, S2 step 4, S3 step 4). A profile save can't clear it. When set, it is 1–80 characters after trimming. | **[DIRECTIONAL]** |
 | BR-FOUND-12 | Phone is optional, and saving it empty clears it. When given, it MUST be a valid number and is stored in international format, assuming US (+1) when no country code is given. | **[DIRECTIONAL]**: the pilot team plays in the US (PD, F2 example venue) |
 | BR-FOUND-13 | A profile photo MUST be JPEG, PNG or WebP and at most 2 MB. | **[DIRECTIONAL]**: keeps 18–50 photos far below the free storage cap |
-| BR-FOUND-14 | Every change in S2–S8 MUST write its audit entry in the same transaction as the change. A no-op writes no entry. No app role can read audit entries, and only S2–S8 write them (BR-FOUND-17). | PD, Data model (`audit_log`: "every … role change"); A-2026-12-01 (audit joins, removals, restores, flag changes, link regeneration and team creation as well); CONV, multi-table writes |
+| BR-FOUND-14 | Every change in S2–S8 MUST write its audit entry in the same transaction as the change. A no-op writes no entry. No app role can read audit entries, and only the operations BR-FOUND-17 allows write them. | PD, Data model (`audit_log`: "every … role change"); A-2026-12-01 (audit joins, removals, restores, flag changes, link regeneration and team creation as well); CONV, multi-table writes |
 | BR-FOUND-15 | Removing a member MUST keep their membership and history. A removed person MUST NOT rejoin through the invite link; only an admin restores them. **[DIRECTIONAL]** | PD, Data model (`status` on membership) |
 | BR-FOUND-16 | The setup code, invite tokens, sign-in provider tokens, phone numbers and email addresses MUST NOT appear in the app's own log events (§9) or in client-visible errors. | PD, Security checklist; CONV, no service-role key in browser |
-| BR-FOUND-17 | Teams, memberships, invite links and audit entries MUST be inserted, updated or deleted only by S2–S8. The database MUST refuse every other write from every app role, admin included, including direct writes from a signed-in browser. Nobody can read or write the setup code hash through the app; only the operator sets or clears it (§9). | CONV, "Security lives in the database"; A-2026-12-01 |
-| BR-FOUND-18 | Automated tests sign in seeded test identities with a test-only sign-in method. That method MUST be enabled only in local and CI auth settings, and production MUST hold no seeded test identities. | CONV (no real personal data in tests); A-2026-12-01 |
+| BR-FOUND-17 | Through the app, teams, memberships, invite links and audit entries MUST be inserted, updated or deleted only by S2–S8, or by an operation a later spec defines. The database MUST refuse every other write from every app role, admin included, including direct writes from a signed-in browser. Nobody can read or write the setup code hash through the app; only the operator sets or clears it (§9). | CONV, "Security lives in the database"; A-2026-12-01 |
+| BR-FOUND-18 | Automated tests get sessions for seeded test identities through a test-only route that needs local or CI credentials. It MUST NOT depend on any sign-in method being enabled for users, so it is independent of the BR-FOUND-2 switch. Production MUST NOT accept it and MUST hold no seeded test identities. **[DIRECTIONAL]** on the route; the plan confirms it. | CONV (no real personal data in tests); A-2026-12-01; A-2026-12-02 (independent of the email switch) |
 
 ## 5. Contracts
 
@@ -199,6 +199,7 @@ Every operation except *Get invite preview* needs a signed-in caller; without on
 |---|---|---|---|---|
 | Claim setup | signed in | setup code (string, req) · team name (1–60, req) · league (1–40, req) · season (1–20, req) | team | `SETUP_ALREADY_CLAIMED` |
 | Get invite preview | anyone | invite token (req) | team name | same result |
+| Check whether a team exists | signed in | — | yes or no, nothing else | same result until setup is claimed |
 | Join team | signed in | invite token (req) | membership | already active → same membership, no write |
 | Regenerate invite link | admin | team (req) | new link | issues another new link; each call invalidates the previous |
 | Set roles | admin | team, member (req) · role set (non-empty, req) | membership | same set → no write, same result; removed target → `MEMBER_NOT_ACTIVE` |
@@ -245,7 +246,7 @@ Error handling has no owner yet. These codes are this spec's own. When a second 
 | Empty team (just after setup) | The roster shows only the admin, plus an empty state prompting them to share the invite link. | — |
 | Cross-team access: a member of team A asks for team B's members, profiles, phones or photo files (possible once more teams exist) | No rows (or no file) for reads; `FORBIDDEN` for writes. | — |
 | A signed-in user writes to the database directly with the public key, for example to insert a team or give themselves `admin` | Refused by the database (BR-FOUND-17). Nothing changes. | — |
-| No setup code hash stored, before a team exists | The setup screen says setup is unavailable; claim fails with `SETUP_DISABLED`. The rest of the app works. | Operator runs the setup-code step (§9); no redeploy needed |
+| No setup code hash stored, before a team exists | The setup screen looks the same; a claim fails with `SETUP_DISABLED`, and the screen then says setup is unavailable. The rest of the app works. | Operator runs the setup-code step (§9); no redeploy needed |
 | Keep-alive schedule silently stops: GitHub disables scheduled workflows in a public repo after 60 days with no repository activity, for example in the off-season | No daily read, so Supabase may pause the project. | Re-enable the workflow from the Actions tab, or resume the project in the Supabase dashboard |
 | Supabase URL or public key missing | The app fails at startup with an error naming the missing setting. There is no partial mode. | Configure and redeploy |
 | Database paused or unreachable | Pages show an "unavailable, try again" state (`UNAVAILABLE`). No automatic retry. | S11 makes this rare; resume the project in the Supabase dashboard |
@@ -264,7 +265,7 @@ Error handling has no owner yet. These codes are this spec's own. When a second 
 | Read an uploaded photo file | BR-FOUND-10: teammates as defined there, and the owner |
 | Read audit entries | nobody through the app (BR-FOUND-14) |
 | Claim setup | any signed-in person holding the setup code, until a team exists. The database checks the code (BR-FOUND-3). |
-| Insert, update or delete teams, memberships, invite links or audit entries other than through S2–S8; read or write the setup code hash | nobody, admins included (BR-FOUND-17) |
+| Insert, update or delete teams, memberships, invite links or audit entries other than as BR-FOUND-17 allows; read or write the setup code hash | nobody, admins included (BR-FOUND-17) |
 
 All team data is scoped by team. Every rule above is enforced in the database and tested both ways: the permitted role can, and every other role and a non-member can't (CONV).
 
@@ -289,7 +290,7 @@ All team data is scoped by team. Every rule above is enforced in the database an
 | Email sign-in (auth provider setting, with custom SMTP) | optional | Disabled: the magic-link option is hidden and the provider refuses requests (BR-FOUND-2). Enable it only after custom SMTP is configured in Supabase. No app-side copy of this switch. |
 | Keep-alive target and credentials (CI secret) | required for S11 | The daily job fails visibly in CI; the app is unaffected. A disabled schedule fails silently (§6). |
 | Google OAuth client | required | Configured in the Supabase dashboard, not the app. Without it, Google sign-in fails at the provider step. |
-| Test sign-in method (auth setting) | local and CI only | Enabled in local and CI auth settings for seeded test identities; disabled in production (BR-FOUND-18). If it's on in production, the AC-23 release check fails. |
+| Test session credentials | local and CI only | Absent: the tests that need a session fail, naming the missing setting. Never set in production (BR-FOUND-18); the AC-23 release check confirms it. |
 
 **Log events worth keeping.** Field names: `user_id`, `team_id`, `reason`. Never names, phones, emails, tokens or codes (BR-FOUND-16).
 
@@ -305,13 +306,13 @@ Membership changes are recorded as audit entries (BR-FOUND-14), not as log event
 
 | # | Criterion | Tier |
 |---|---|---|
-| AC-1 | A new seeded test identity signs in with the test sign-in method (BR-FOUND-18), sees the "Not in a team" screen (a team exists), and has exactly one profile after signing in twice. | e2e |
+| AC-1 | A new seeded test identity signs in through the test route (BR-FOUND-18), sees the "Not in a team" screen (a team exists), and has exactly one profile after signing in twice. | e2e |
 | AC-2 | With email sign-in disabled in the auth settings, the magic-link option isn't shown and a direct magic-link request is refused by the auth provider. With it enabled, the option is shown. | integration |
 | AC-3 | Claiming setup with the right code creates one team, gives the claimant {player, captain, admin}, issues an invite link and writes `team.created`, all in one transaction. | database |
 | AC-4 | Error order follows S2 step 2. After a team exists, a claim returns `SETUP_ALREADY_CLAIMED` even with the hash cleared. Before that: no stored hash → `SETUP_DISABLED`; wrong code → `SETUP_CODE_INVALID`; right code with an empty team name → `VALIDATION_FAILED`. Each rejection logs `setup.claim_rejected`. | integration |
 | AC-5 | Two simultaneous valid claims produce exactly one team. | database |
 | AC-6 | Joining with the current link creates an active {player} membership and writes `member.joined`. Joining again changes nothing and writes nothing. | database |
-| AC-7 | A brand-new seeded test identity opens an invite link, signs in with the test sign-in method, returns to the join, completes their name and lands on Home as a member. An active member with no name who signs in again gets the name prompt before Home, and so does a setup claimant with no name. | e2e |
+| AC-7 | A brand-new seeded test identity opens an invite link, signs in through the test route, returns to the join, completes their name and lands on Home as a member. An active member with no name who signs in again gets the name prompt before Home, and so does a setup claimant with no name. | e2e |
 | AC-8 | After the link is regenerated, the old link returns `INVITE_INVALID` without revealing the team name, the new link works and `invite.rotated` is written. Each issued token is at least 32 random characters. | integration |
 | AC-9 | A removed person using the current link gets `MEMBERSHIP_REMOVED`. After an admin restores them, they are active with roles {player}, their MWCL flag is unchanged and `member.restored` is written. | database |
 | AC-10 | Setting roles without `player`, or to an empty set, returns `VALIDATION_FAILED`. Setting the same set writes no audit entry. A real change writes `member.roles_changed` with before and after. | database |
@@ -326,9 +327,12 @@ Membership changes are recorded as audit entries (BR-FOUND-14), not as log event
 | AC-19 | An admin sees removed members and the invite link on the Team screen; a player sees neither. | e2e |
 | AC-20 | The keep-alive read succeeds against a running database and fails its job when the database is unreachable. | integration |
 | AC-21 | None of the app's own log events (§9) from the flows in AC-3, AC-4, AC-6, AC-8 and AC-9 contain a phone, email, setup code, invite token or provider token. Checked by scanning the captured events. | integration |
-| AC-22 | A signed-in non-member, a player, a captain and an admin, writing to the database directly with the public key, can't insert, update or delete any team, membership, invite link or audit entry, and can't read or write the setup code hash. Before any team exists, a signed-in non-member can't store or replace the hash. | database |
-| AC-23 | Release check, done by hand on the deployed app before each release and noted in the pull request that ships it: real Google sign-in works; the test sign-in method is refused; the keep-alive workflow is enabled with a daily schedule. Manual because it needs a real Google account, which tests may not use (CONV), and it inspects production settings. | manual |
-| AC-24 | A photo viewing link stops working within 60 minutes. The stored file can't be read by a non-teammate, and its owner can read it with no active membership. | database |
+| AC-22 | A signed-in non-member, a player, a vice-captain, a captain and an admin, using the database directly with the public key, can't insert, update or delete any team, membership, invite link or audit entry, can't read any audit entry, and can't read or write the setup code hash. Before any team exists, a signed-in non-member can't store or replace the hash. | database |
+| AC-23 | Release check, done by hand on the deployed app before each release and noted in the pull request that ships it: real Google sign-in works; the test route is refused; production holds no seeded test identities; the keep-alive workflow is enabled with a daily schedule. Manual because it needs a real Google account, which tests may not use (CONV), and it inspects production settings. | manual |
+| AC-24 | A stored photo file can't be read by a non-teammate, and its owner can read it with no active membership. | database |
+| AC-25 | Every photo viewing link the app issues has an expiry at most 60 minutes after it was issued. Checked on the link's expiry time, without waiting. | integration |
+| AC-26 | With no team, a signed-in non-member lands on the setup screen. The team-exists check returns only yes or no, with no name, ID or count, before and after a team exists. | integration |
+| AC-27 | The operator's setup-code step generates a code of at least 32 random characters, shows it once and stores only its hash; the plain code is nowhere in the database. S2 accepts that code, and running the step again makes the previous code fail. | integration |
 
 ## 11. Open questions
 
@@ -403,14 +407,14 @@ Written in stage 3 (`build-3-plan`).
 | 2026-12-01 | Uploaded photo files are readable only by teammates (BR-FOUND-10). | Photos are personal data; this matches the phone rule. A link anyone could open would pass every other test. (A-2026-12-01) | BR-FOUND-10; AC-14, AC-15 |
 | 2026-12-01 | The database checks the setup code against a stored one-way hash, and refuses every other way of creating a team or membership or changing roles. | Supabase lets a signed-in browser write to the database directly, so the guard must live there (CONV). (A-2026-12-01) | BR-FOUND-3, BR-FOUND-17; setup code is no longer an app setting; AC-22 |
 | 2026-12-01 | The audit log also records joins, removals, restores, MWCL-flag changes, link regeneration and team creation. | All change who can see team data or who may umpire. (A-2026-12-01) | BR-FOUND-14 |
-| 2026-12-01 | Google sign-in is proved by a manual release check; automated tests sign in seeded test identities with a test-only method, enabled only in local and CI. | Automated Google sign-in needs a real account, which tests may not use (CONV). A test method left on in production would be a back door. (A-2026-12-01) | AC-1, AC-7, AC-23; BR-FOUND-18 |
+| 2026-12-01 | Google sign-in is proved by a manual release check; automated tests get sessions for seeded test identities through a test-only route that needs local or CI credentials and no user sign-in method. | Automated Google sign-in needs a real account, which tests may not use (CONV). A test sign-in method sharing the email switch would come on in production with magic link. (A-2026-12-01, A-2026-12-02) | AC-1, AC-7, AC-23; BR-FOUND-18 |
 | 2026-12-01 | Invite tokens are at least 32 random characters. | A guessed token joins the team and exposes teammates' phones. (A-2026-12-01) | BR-FOUND-4; AC-8 |
 | 2026-12-01 | Players can clear their phone and playing role and remove their photo. | Phone and photo are personal data; a player must be able to withdraw them. (A-2026-12-01) | S9; §5; AC-17, AC-18 |
 | 2026-12-01 | Setting roles or the MWCL flag on a removed member returns `MEMBER_NOT_ACTIVE`, the same code remove uses. | One code for "needs an active target" across S5–S7. | §5 |
-| 2026-12-01 | Only S2–S8 may write teams, memberships, invite links and audit entries, for every role including admin; nobody reads or writes the setup code hash through the app. | Before setup is claimed, a stranger who could store a hash could claim the team; an admin with direct write access could skip the last-admin rule and the audit entry. (A-2026-12-01) | BR-FOUND-14, BR-FOUND-17; AC-22 |
-| 2026-12-01 | The setup code is generated by a one-time operator step, never typed in by hand. | The database sees only the hash, so it can't check the code's strength; generating it makes strength hold by construction. (A-2026-12-01) | §9; §6 |
-| 2026-12-01 | Photo viewing links stop working within 60 minutes; owners can always read their own photo. **[DIRECTIONAL]** on the 60 minutes | Private files are shown through links that work for whoever holds them, so the link's lifetime bounds the exposure. (A-2026-12-01) | BR-FOUND-10; AC-24 |
-| 2026-12-01 | Any signed-in person may learn whether a team exists (yes or no only). | S1 must choose between the setup screen and "Not in a team", and non-members can read no team data. (A-2026-12-01) | §7; S1 |
+| 2026-12-01 | Through the app, only S2–S8 and operations later specs define may write teams, memberships, invite links and audit entries, for every role including admin; nobody reads or writes the setup code hash through the app. | Before setup is claimed, a stranger who could store a hash could claim the team; an admin with direct write access could skip the last-admin rule and the audit entry. (A-2026-12-01) | BR-FOUND-14, BR-FOUND-17; AC-22 |
+| 2026-12-01 | The setup code is generated by a one-time operator step, never typed in by hand. | The database sees only the hash, so it can't check the code's strength; generating it makes strength hold by construction. (A-2026-12-01) | §9; §6; AC-27 |
+| 2026-12-01 | Photo viewing links stop working within 60 minutes; owners can always read their own photo. | Private files are shown through links that work for whoever holds them, so the link's lifetime bounds the exposure. (A-2026-12-01) | BR-FOUND-10; AC-24, AC-25 |
+| 2026-12-01 | Any signed-in person may learn whether a team exists (yes or no only). | S1 must choose between the setup screen and "Not in a team", and non-members can read no team data. (A-2026-12-01) | §7; S1; AC-26 |
 
 ## 16. Changelog
 
@@ -420,3 +424,4 @@ Written in stage 3 (`build-3-plan`).
 | 2026-11-30 | Self-review fixes: setup error order, single email sign-in switch, examples share a starting team, admin rule approved |
 | 2026-12-01 | Stage 2 review fixes: name prompt on every path, validation in setup error order, `MEMBER_NOT_ACTIVE` widened, phone clearing and photo removal, invite token strength, direct-write refusal, audit read/delete refusal, keep-alive 60-day caveat, test-identity sign-in, citation and example fixes |
 | 2026-12-01 | Delta review fixes: direct-write rule covers all writes, all roles and the setup code hash; generated setup code; photo link lifetime and owner access; test sign-in limited to local and CI; team-exists readable; `validation_failed` log reason; release check recorded per release; pre-condition meaning stated once |
+| 2026-12-02 | Second delta review fixes: audit-read test restored, tests added for the team-exists check, setup-code step and link expiry, write rule leaves room for later specs, test sessions independent of the email switch. Status set to Reviewed |
