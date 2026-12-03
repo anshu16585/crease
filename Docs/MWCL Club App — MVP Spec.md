@@ -137,7 +137,8 @@ Postgres on Supabase. Every team-owned table carries `team_id`, and row-level se
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| `profiles` | id (auth user), full\_name, phone, avatar\_url, playing\_role | One per login |
+| `profiles` | id (auth user), full\_name, avatar\_url, playing\_role | One per login |
+| `profile_phones` | user\_id, phone | Kept apart so a removed player's name can stay visible while their phone doesn't |
 | `teams` | id, name, league, season | MWCL team for the pilot |
 | `team_members` | team\_id, user\_id, roles (set of player, vice\_captain, captain, admin), status (active, removed), is\_league\_registered, joined\_at | Drives every RLS check |
 | `venues` | id, team\_id, name, address, lat, lng, field\_label, parking\_notes, photo\_url | Reused across fixtures |
