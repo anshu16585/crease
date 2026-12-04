@@ -27,6 +27,7 @@ jobs:
       - run: pnpm verify
       - run: pnpm build
 
+  # Database and integration tests need the local Supabase stack, started here.
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -40,3 +41,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:start
       - run: pnpm test:db
+      - run: pnpm test:integration

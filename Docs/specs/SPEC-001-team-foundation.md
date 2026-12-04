@@ -321,10 +321,10 @@ Backend 5, frontend 5, combined 8 SP. All rules live in Postgres; the Next.js se
 - **Gate:** AC-14 reads, AC-15, AC-16 and AC-22 green · commit: bcedd22
 
 **Sub-phase 1c — Setup and invite operations**
-- [ ] Setup-code step, claim, team-exists check (S2, BR-FOUND-3)
-- [ ] Invite preview, join, regenerate (S3, S4, BR-FOUND-4, 5, 15)
-- [ ] Audit entry in each transaction (BR-FOUND-14)
-- **Gate:** AC-3, AC-5, AC-6, AC-9, AC-12, AC-14 writes green
+- [x] Setup-code step, claim, team-exists check (S2, BR-FOUND-3)
+- [x] Invite preview, join, regenerate (S3, S4, BR-FOUND-4, 5, 15)
+- [x] Audit entry in each transaction (BR-FOUND-14)
+- **Gate:** AC-3, AC-5, AC-6, AC-9, AC-12, AC-14 writes green · commit: d89b59e
 
 **Sub-phase 1d — Server layer**
 - [ ] Session client, error shape, log events, team operations (§5, §9, BR-FOUND-16)
