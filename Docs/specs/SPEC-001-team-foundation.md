@@ -315,10 +315,10 @@ Backend 5, frontend 5, combined 8 SP. All rules live in Postgres; the Next.js se
 - **Gate:** verify green; starting without the Supabase URL fails and names it · commit: 8903977
 
 **Sub-phase 1b — Tables and access rules**
-- [ ] Profiles, teams, memberships, invite links, audit log, setup code hash (§3.1)
-- [ ] Role check, row-level security on every table, no direct writes (BR-FOUND-6, 9, 10, 17)
-- [ ] Profile created with the login (S1 step 2)
-- **Gate:** AC-14 reads, AC-15, AC-16 and AC-22 green
+- [x] Profiles, teams, memberships, invite links, audit log, setup code hash (§3.1)
+- [x] Role check, row-level security on every table, no direct writes (BR-FOUND-6, 9, 10, 17)
+- [x] Profile created with the login (S1 step 2)
+- **Gate:** AC-14 reads, AC-15, AC-16 and AC-22 green · commit: bcedd22
 
 **Sub-phase 1c — Setup and invite operations**
 - [ ] Setup-code step, claim, team-exists check (S2, BR-FOUND-3)
