@@ -333,7 +333,7 @@ Backend 5, frontend 5, combined 8 SP. All rules live in Postgres; the Next.js se
 
 **Sub-phase 1e — Keep-alive**
 - [x] Daily workflow and its read (S11)
-- **Gate:** AC-20 green · commit: e3f6581
+- **Gate:** AC-20 green · commit: 985eeb0
 
 ### Phase 2: Frontend — 5 SP
 

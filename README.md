@@ -23,6 +23,7 @@ pnpm dev                      # http://localhost:3200
 | `pnpm verify` | lint, typecheck and unit tests; must pass before every commit |
 | `pnpm test:db` | database tests (pgTAP) against the local stack: access rules and operations |
 | `pnpm test:integration` | the app's server operations against the local stack |
+| `pnpm test:e2e` | browser tests at 375 px; builds and starts the app on port 3200 |
 
 Database and integration tests clear the local stack's teams and invented test people (emails ending `@example.test`).
 
@@ -30,4 +31,4 @@ Database and integration tests clear the local stack's teams and invented test p
 
 Files in `supabase/tests` start with `\ir helpers.psql`, which creates invented people and teams inside the test's own transaction. Everything is rolled back at the end.
 
-Integration tests create invented people through the local auth admin API and sign them in with a token signed by the local stack's key (`tests/support/people.ts`). No sign-in method is involved, and production's key is different, so these sessions work only locally and in CI.
+Integration tests create invented people through the local auth admin API and sign them in with a token signed by the local stack's key (`tests/support/people.ts`). No sign-in method is involved, and production's key is different, so these sessions work only locally and in CI. Browser tests put the same session in the cookie the app reads (`e2e/support.ts`).

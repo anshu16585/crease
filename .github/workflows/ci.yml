@@ -27,7 +27,7 @@ jobs:
       - run: pnpm verify
       - run: pnpm build
 
-  # Database and integration tests need the local Supabase stack, started here.
+  # Database, integration and browser tests need the local Supabase stack, started here.
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -42,3 +42,11 @@ jobs:
       - run: pnpm db:start
       - run: pnpm test:db
       - run: pnpm test:integration
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
