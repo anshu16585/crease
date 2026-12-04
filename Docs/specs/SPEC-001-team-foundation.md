@@ -348,9 +348,9 @@ Backend 5, frontend 5, combined 8 SP. All rules live in Postgres; the Next.js se
 - **Gate:** AC-7 green · commit: 60bd8ce
 
 **Sub-phase 2c — App shell and Team screen**
-- [ ] Tab bar with the screens that exist (§8)
-- [ ] Roster, invite link with Copy and Regenerate, empty state (S10, S4)
-- **Gate:** AC-19 green; automated contrast and tap-target checks pass at 375 px in light and dark
+- [x] Tab bar with the screens that exist (§8)
+- [x] Roster, invite link with Copy and Regenerate, empty state (S10, S4)
+- **Gate:** AC-19 green; automated contrast and tap-target checks pass at 375 px in light and dark · commit: c7423d6
 
 ### Phase 3: Data migration — none
 

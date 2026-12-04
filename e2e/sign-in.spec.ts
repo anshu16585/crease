@@ -39,3 +39,16 @@ test("AC-1: a new person sees 'Not in a team', and signing in twice keeps one pr
   const [{ count }] = await sql`select count(*)::int as count from public.profiles where id = ${nia.id}`;
   expect(count).toBe(1);
 });
+
+test("a cancelled Google sign-in comes back to sign-in with a retry message (§6)", async ({ page }) => {
+  await page.goto("/auth/callback?error=access_denied&next=%2Fjoin%2Fabc");
+  await expect(page).toHaveURL(/\/sign-in\?error=signin&next=%2Fjoin%2Fabc$/);
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Sign-in didn't finish. Please try again." }),
+  ).toBeVisible();
+});
+
+test("a sign-in return path can't point at another site", async ({ page }) => {
+  await page.goto("/auth/callback?error=access_denied&next=https%3A%2F%2Felsewhere.example");
+  await expect(page).toHaveURL(/\/sign-in\?error=signin&next=%2F$/);
+});
