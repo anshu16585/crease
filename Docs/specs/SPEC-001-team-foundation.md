@@ -338,16 +338,17 @@ Backend 5, frontend 5, combined 8 SP. All rules live in Postgres; the Next.js se
 ### Phase 2: Frontend — 5 SP
 
 **Sub-phase 2a — Sign-in and landing**
-- [ ] Sign-in screen, Google, magic link when enabled, callback, sign-out (S1, BR-FOUND-1, 2)
-- [ ] Landing rules, "Not in a team" and "unavailable" screens (S1 step 3, §6)
-- **Gate:** AC-1, AC-26 green
+- [x] Sign-in screen, Google, magic link when enabled, callback, sign-out (S1, BR-FOUND-1, 2)
+- [x] Landing rules, "Not in a team" and "unavailable" screens (S1 step 3, §6)
+- **Gate:** AC-1, AC-26 green · commit: 54ed26d
 
 **Sub-phase 2b — Setup, joining and the name prompt**
 - [ ] Setup screen, join screen, name prompt (S2, S3, BR-FOUND-11)
+- [ ] Home placeholder, reached only by named members (S1 step 3)
 - **Gate:** AC-7 green
 
 **Sub-phase 2c — App shell and Team screen**
-- [ ] Tab bar with the screens that exist, Home placeholder (§8)
+- [ ] Tab bar with the screens that exist (§8)
 - [ ] Roster, invite link with Copy and Regenerate, empty state (S10, S4)
 - **Gate:** AC-19 green; automated contrast and tap-target checks pass at 375 px in light and dark
 

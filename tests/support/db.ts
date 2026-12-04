@@ -2,7 +2,8 @@ import postgres from "postgres";
 import { stack } from "./stack";
 
 /** Direct database access for arranging and checking state. Tests only. */
-export const sql = postgres(stack().dbUrl, { max: 2, onnotice: () => {} });
+// Idle connections close themselves, so suites that share this module needn't end it.
+export const sql = postgres(stack().dbUrl, { max: 2, idle_timeout: 2, onnotice: () => {} });
 
 /** Removes every team, the setup code hash and every invented person. */
 export async function resetData(): Promise<void> {

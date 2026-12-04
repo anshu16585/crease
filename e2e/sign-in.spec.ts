@@ -4,10 +4,7 @@ import { clientFor, createPerson } from "../tests/support/people";
 import { signInAs } from "./support";
 
 test.beforeEach(resetData);
-test.afterAll(async () => {
-  await resetData();
-  await sql.end();
-});
+test.afterAll(resetData);
 
 test("signed out, the app asks you to sign in, with Google only while email is off", async ({ page }) => {
   await page.goto("/");
