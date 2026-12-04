@@ -327,13 +327,13 @@ Backend 5, frontend 5, combined 8 SP. All rules live in Postgres; the Next.js se
 - **Gate:** AC-3, AC-5, AC-6, AC-9, AC-12, AC-14 writes green · commit: d89b59e
 
 **Sub-phase 1d — Server layer**
-- [ ] Session client, error shape, log events, team operations (§5, §9, BR-FOUND-16)
-- [ ] Test sessions signed with the local key; no route in the app (BR-FOUND-18)
-- **Gate:** AC-2, AC-4, AC-8, AC-17, AC-21, AC-27 green
+- [x] Session client, error shape, log events, team operations (§5, §9, BR-FOUND-16)
+- [x] Test sessions signed with the local key; no route in the app (BR-FOUND-18)
+- **Gate:** AC-2, AC-4, AC-8, AC-17, AC-21, AC-27 green · commit: da328a6
 
 **Sub-phase 1e — Keep-alive**
-- [ ] Daily workflow and its read (S11)
-- **Gate:** AC-20 green
+- [x] Daily workflow and its read (S11)
+- **Gate:** AC-20 green · commit: e3f6581
 
 ### Phase 2: Frontend — 5 SP
 

@@ -114,6 +114,9 @@ isOneToOne: false
 "join_team":
 { Args: { "p_token": string }; Returns: string
                            },
+"keep_alive":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "regenerate_invite":
 { Args: { "p_team_id": string }; Returns: string
                            },
