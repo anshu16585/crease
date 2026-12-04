@@ -6,6 +6,10 @@ import { parseEnv } from "./src/lib/env";
 parseEnv(process.env);
 
 const nextConfig: NextConfig = {
+  images: {
+    // Profile photos from Google sign-in; the database accepts no other host.
+    remotePatterns: [{ protocol: "https", hostname: "*.googleusercontent.com" }],
+  },
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },
