@@ -21,3 +21,8 @@ pnpm dev                      # http://localhost:3200
 | Command | What it runs |
 |---|---|
 | `pnpm verify` | lint, typecheck and unit tests; must pass before every commit |
+| `pnpm test:db` | database tests (pgTAP) against the local stack: access rules and operations |
+
+## Database tests
+
+Files in `supabase/tests` start with `\ir helpers.psql`, which creates invented people and teams inside the test's own transaction. Everything is rolled back at the end.

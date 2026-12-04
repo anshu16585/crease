@@ -308,11 +308,11 @@ Backend 5, frontend 5, combined 8 SP. All rules live in Postgres; the Next.js se
 ### Phase 1: Backend — 5 SP
 
 **Sub-phase 1a — Skeleton**
-- [ ] Next.js app, lint, typecheck, unit tests, `pnpm verify`, pinned Node 24 (CONV)
-- [ ] Local Supabase config on its own ports; email sign-in off (BR-FOUND-2)
-- [ ] Startup check that names a missing Supabase setting (§6)
-- [ ] CI workflow running verify (CONV)
-- **Gate:** verify green; starting without the Supabase URL fails and names it
+- [x] Next.js app, lint, typecheck, unit tests, `pnpm verify`, pinned Node 24 (CONV)
+- [x] Local Supabase config on its own ports; email sign-in off (BR-FOUND-2)
+- [x] Startup check that names a missing Supabase setting (§6)
+- [x] CI workflow running verify (CONV)
+- **Gate:** verify green; starting without the Supabase URL fails and names it · commit: 8903977
 
 **Sub-phase 1b — Tables and access rules**
 - [ ] Profiles, teams, memberships, invite links, audit log, setup code hash (§3.1)
