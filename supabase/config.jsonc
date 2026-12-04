@@ -8,9 +8,10 @@
     "port": 55321,
     "schemas": ["public"],
     "extra_search_path": ["public", "extensions"],
-    "max_rows": 1000,
-    // A table or function is reachable only when its migration grants it.
-    "auto_expose_new_tables": false
+    "max_rows": 1000
+    // auto_expose_new_tables is left at the hosted default (true), so local
+    // tests see the same grants as production. Migrations revoke what they
+    // don't intend to expose.
   },
 
   "db": {

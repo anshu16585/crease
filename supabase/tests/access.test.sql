@@ -112,6 +112,13 @@ select format('select tests.act_as(%L)', who),
 from unnest(array['olly', 'pat', 'vik', 'cara', 'asha']) as who, attempts a
 \gexec
 
+-- Nobody signed in runs the operator step or the internals directly.
+select tests.act_as('asha');
+select throws_ok($$ select private.issue_setup_code() $$, '42501', null, 'an admin can''t issue a setup code');
+select throws_ok($$ select private.write_audit((select a from ids), 'x', 'x', null, null) $$, '42501', null,
+  'an admin can''t write an audit entry directly');
+reset role;
+
 select is((select count(*)::int from public.teams), 2, 'no team was added or deleted');
 select is((select count(*)::int from public.audit_log), 1, 'the audit log is unchanged');
 select is((select code_hash from private.setup_code), 'not-a-real-hash', 'the setup code hash is unchanged');
