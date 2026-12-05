@@ -3,12 +3,7 @@ import { type AppError, fail, fromDbError, ok, type Result } from "@/lib/errors"
 import { logEvent } from "@/lib/log";
 import type { Database } from "@/lib/database.types";
 import type { Db } from "@/lib/supabase/server";
-import {
-  type ClaimInput,
-  claimInputSchema,
-  fullNameSchema,
-  inviteTokenSchema,
-} from "@/lib/validation";
+import { type ClaimInput, fullNameSchema } from "@/lib/validation";
 
 /**
  * Team operations for SPEC-001. Each takes the request's database client;
@@ -37,13 +32,11 @@ export async function claimSetup(
   userId: string,
   input: ClaimInput,
 ): Promise<Result<{ teamId: string }>> {
-  const parsed = claimInputSchema.safeParse(input);
-  if (!parsed.success) return fail("VALIDATION_FAILED");
   const { data, error } = await db.rpc("claim_setup", {
-    p_code: parsed.data.code,
-    p_name: parsed.data.name,
-    p_league: parsed.data.league,
-    p_season: parsed.data.season,
+    p_code: input.code,
+    p_name: input.name,
+    p_league: input.league,
+    p_season: input.season,
   });
   if (!error) return ok({ teamId: data });
 
@@ -57,7 +50,6 @@ export async function invitePreview(
   db: Db,
   token: string,
 ): Promise<Result<{ teamName: string }>> {
-  if (!inviteTokenSchema.safeParse(token).success) return fail("INVITE_INVALID");
   const { data, error } = await db.rpc("invite_preview", { p_token: token });
   return error ? { ok: false, error: fromDbError(error) } : ok({ teamName: data });
 }
@@ -67,10 +59,6 @@ export async function joinTeam(
   userId: string,
   token: string,
 ): Promise<Result<{ teamId: string }>> {
-  if (!inviteTokenSchema.safeParse(token).success) {
-    logEvent("invite.join_rejected", { user_id: userId, reason: "invalid" });
-    return fail("INVITE_INVALID");
-  }
   const { data, error } = await db.rpc("join_team", { p_token: token });
   if (!error) return ok({ teamId: data });
 

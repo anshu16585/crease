@@ -55,15 +55,13 @@ describe("setup claim error order (AC-4)", () => {
     ]);
   });
 
-  it("refuses input with unexpected fields before reaching the database", async () => {
+  it("checks the code before field lengths, and logs the rejection", async () => {
+    await issueSetupCode();
     const olly = await createPerson("Olly Test");
-    const input = { code: "x", ...team, roles: ["admin"] } as unknown as typeof team & {
-      code: string;
-    };
-    expect(await claimSetup(clientFor(olly), olly.id, input)).toEqual({
-      ok: false,
-      error: { code: "VALIDATION_FAILED" },
-    });
+    expect(
+      await claimSetup(clientFor(olly), olly.id, { code: "wrong", ...team, name: "x".repeat(500) }),
+    ).toEqual({ ok: false, error: { code: "SETUP_CODE_INVALID" } });
+    expect(logs.events().map((e) => e.reason)).toEqual(["code_invalid"]);
   });
 });
 

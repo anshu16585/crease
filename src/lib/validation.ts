@@ -4,17 +4,7 @@ import { z } from "zod";
 export const fullNameSchema = z.string().trim().min(1).max(80);
 
 /**
- * Setup claim input. Only the shape is checked here: the database checks the
- * code before the fields (S2 step 2), so checking lengths first would change
- * which error a caller sees. The cap just bounds what is sent.
+ * Setup claim input. The database checks it, code first and fields last
+ * (S2 step 2), so the app passes it on unchanged.
  */
-export const claimInputSchema = z.strictObject({
-  code: z.string().max(200),
-  name: z.string().max(200),
-  league: z.string().max(200),
-  season: z.string().max(200),
-});
-
-export type ClaimInput = z.infer<typeof claimInputSchema>;
-
-export const inviteTokenSchema = z.string().min(1).max(200);
+export type ClaimInput = { code: string; name: string; league: string; season: string };

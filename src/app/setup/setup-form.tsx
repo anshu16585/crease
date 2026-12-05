@@ -21,9 +21,9 @@ const FIELD_MESSAGES: Record<string, string> = {
 };
 
 function Field({
-  name, label, state, defaultValue, autoComplete,
+  name, label, state, defaultValue, maxLength,
 }: {
-  name: string; label: string; state: SetupState; defaultValue?: string; autoComplete?: string;
+  name: string; label: string; state: SetupState; defaultValue?: string; maxLength?: number;
 }) {
   const invalid = state.fields?.includes(name) ?? false;
   return (
@@ -33,7 +33,8 @@ function Field({
         id={name}
         name={name}
         defaultValue={defaultValue}
-        autoComplete={autoComplete ?? "off"}
+        autoComplete="off"
+        maxLength={maxLength}
         aria-invalid={invalid || undefined}
         aria-describedby={invalid ? `${name}-error` : undefined}
         required
@@ -50,9 +51,15 @@ export function SetupForm() {
   return (
     <form action={action} className="flex flex-col gap-5">
       <Field name="code" label="Setup code" state={state} />
-      <Field name="name" label="Team name" state={state} />
-      <Field name="league" label="League" state={state} defaultValue="MWCL" />
-      <Field name="season" label="Season" state={state} defaultValue={String(new Date().getFullYear())} />
+      <Field name="name" label="Team name" state={state} maxLength={60} />
+      <Field name="league" label="League" state={state} defaultValue="MWCL" maxLength={40} />
+      <Field
+        name="season"
+        label="Season"
+        state={state}
+        defaultValue={String(new Date().getFullYear())}
+        maxLength={20}
+      />
       {message ? (
         <p role="alert" className="rounded-lg bg-muted p-3 text-sm">
           {message}
