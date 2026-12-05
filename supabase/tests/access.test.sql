@@ -53,6 +53,14 @@ select is((select count(*)::int from public.team_members where user_id = tests.i
   'teammates don''t see the removed membership as active');
 reset role;
 
+-- Nobody but an admin reads an invite link, theirs or another team's (AC-12 reads).
+select format('select tests.act_as(%L)', who),
+       format('select is((select count(*)::int from public.team_invites), 0, %L)',
+              who || ' reads no invite link'),
+       'reset role'
+from unnest(array['vik', 'cara', 'pat', 'remy', 'olly']) as who
+\gexec
+
 -- Admins read the invite link of their own team only (AC-12 reads).
 select tests.act_as('asha');
 select results_eq('select team_id from public.team_invites', 'select a from ids',

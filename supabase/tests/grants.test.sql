@@ -2,16 +2,17 @@
 -- table, sequence or function must be added here on purpose, so nothing is
 -- exposed by a platform default.
 begin;
-select plan(4);
+select plan(5);
 
 select results_eq(
-  $$ select p.proname::text collate "default", r.rolname::text collate "default"
+  $$ select p.proname::text collate "default", coalesce(r.rolname::text, 'PUBLIC') collate "default"
      from pg_proc p
      join pg_namespace n on n.oid = p.pronamespace
-     cross join lateral aclexplode(p.proacl) a
-     join pg_roles r on r.oid = a.grantee
+     -- An empty list means the defaults, which include PUBLIC, so unpack those.
+     cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+     left join pg_roles r on r.oid = a.grantee
      where n.nspname in ('public', 'private')
-       and r.rolname in ('anon', 'authenticated', 'service_role')
+       and (a.grantee = 0 or r.rolname in ('anon', 'authenticated', 'service_role'))
        and a.privilege_type = 'EXECUTE'
      order by 1, 2 $$,
   $$ values
@@ -24,7 +25,7 @@ select results_eq(
        ('regenerate_invite', 'authenticated'),
        ('shares_team', 'authenticated'),
        ('team_exists', 'authenticated') $$,
-  'API roles can run only the intended functions'
+  'API roles and PUBLIC can run only the intended functions'
 );
 
 select results_eq(
@@ -68,6 +69,15 @@ select is(
      and r.rolname in ('anon', 'authenticated', 'service_role')),
   0,
   'new objects in public start with no API grants'
+);
+
+-- A function created without any revoke: nobody but its owner may run it.
+create function private.probe_new_helper() returns int language sql as 'select 1';
+select is(
+  (select count(*)::int from pg_proc p cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+   where p.proname = 'probe_new_helper' and a.grantee <> p.proowner),
+  0,
+  'a new function in private starts with no grant to PUBLIC or the API roles'
 );
 
 select * from finish();
