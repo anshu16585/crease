@@ -11,13 +11,14 @@ const ERRORS: Record<NonNullable<RegenerateState["error"]>, string> = {
 };
 
 export function InviteLink({ url }: { url: string }) {
-  const [copied, setCopied] = useState(false);
+  // Which link was copied, so a new link shows "Copy link" again.
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
   const initial: RegenerateState = {};
   const [state, regenerate, pending] = useActionState(regenerateAction, initial);
 
   async function copy() {
     await navigator.clipboard.writeText(url);
-    setCopied(true);
+    setCopiedUrl(url);
   }
 
   return (
@@ -32,7 +33,7 @@ export function InviteLink({ url }: { url: string }) {
         {url}
       </p>
       <Button type="button" onClick={copy}>
-        {copied ? "Copied" : "Copy link"}
+        {copiedUrl === url ? "Copied" : "Copy link"}
       </Button>
       <form action={regenerate} className="flex flex-col gap-2">
         <Button type="submit" variant="outline" disabled={pending}>

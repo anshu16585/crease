@@ -29,6 +29,7 @@ test("AC-19: an admin sees the invite link, can copy it and make a new one", asy
   await expect(page.getByText("New link made.")).toBeVisible();
   await expect(url).not.toHaveText(`http://localhost:3200/join/${token}`);
   await expect(url).toHaveText(/\/join\/[A-Za-z0-9_-]{32,}$/);
+  await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
 });
 
 test("AC-19: a player sees the roster but no invite link", async ({ page, context }) => {
