@@ -28,7 +28,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
   }
 
   const { teamName } = preview.data;
-  const signedIn = (await currentUserId(db)) !== null;
+  const signedIn = (await currentUserId(db, `/join/${token}`)) !== null;
   return (
     <ScreenMessage title={`Join ${teamName}`}>
       <p className="text-muted-foreground">

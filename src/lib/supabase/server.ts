@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import type { Database } from "@/lib/database.types";
 import { env } from "@/lib/env";
-import { fetchWithTimeout } from "./fetch";
+import { clientOptions } from "./options";
 
 export type Db = SupabaseClient<Database>;
 
@@ -15,7 +15,7 @@ export async function createClient(): Promise<Db> {
     env().SUPABASE_URL,
     env().SUPABASE_PUBLISHABLE_KEY,
     {
-      global: { fetch: fetchWithTimeout },
+      ...clientOptions,
       cookies: {
         getAll: () => cookieStore.getAll(),
         setAll: (toSet) => {

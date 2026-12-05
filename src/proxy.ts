@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { env } from "@/lib/env";
-import { fetchWithTimeout } from "@/lib/supabase/fetch";
+import { clientOptions } from "@/lib/supabase/options";
 
 /** Refreshes the sign-in session once per navigation, before the page renders. */
 export async function proxy(request: NextRequest) {
@@ -10,7 +10,7 @@ export async function proxy(request: NextRequest) {
     env().SUPABASE_URL,
     env().SUPABASE_PUBLISHABLE_KEY,
     {
-      global: { fetch: fetchWithTimeout },
+      ...clientOptions,
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (toSet, headers) => {

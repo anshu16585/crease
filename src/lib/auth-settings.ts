@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { env } from "@/lib/env";
-import { fetchWithTimeout } from "@/lib/supabase/fetch";
+import { fetchWithTimeout } from "@/lib/supabase/options";
 
 const settingsSchema = z.object({
   external: z.object({ email: z.boolean(), google: z.boolean() }),

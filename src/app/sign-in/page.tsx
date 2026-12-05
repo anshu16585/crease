@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Button } from "@/components/ui/button";
-import { signInOptions } from "@/lib/auth-settings";
+import { Unavailable } from "@/components/unavailable";
+import { type SignInOptions, signInOptions } from "@/lib/auth-settings";
 import { safeNextPath } from "@/lib/next-path";
 import { signInWithGoogle } from "./actions";
 import { MagicLinkForm } from "./magic-link-form";
@@ -10,7 +11,13 @@ export const metadata: Metadata = { title: "Sign in · Crease" };
 export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   const params = await searchParams;
   const next = safeNextPath(typeof params.next === "string" ? params.next : null);
-  const options = await signInOptions();
+  let options: SignInOptions;
+  try {
+    options = await signInOptions();
+  } catch {
+    // The auth server is paused or unreachable, so nobody can sign in (§6).
+    return <Unavailable retryHref={`/sign-in?next=${encodeURIComponent(next)}`} />;
+  }
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 px-6 py-12">
