@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { env } from "@/lib/env";
 import { clientOptions } from "@/lib/supabase/options";
+import { unavailableRedirect } from "@/lib/unavailable";
 
 /** Refreshes the sign-in session once per navigation, before the page renders. */
 export async function proxy(request: NextRequest) {
@@ -26,10 +27,17 @@ export async function proxy(request: NextRequest) {
       },
     },
   );
-  await supabase.auth.getClaims();
+  const { error } = await supabase.auth.getClaims();
+  // Decide here, so the page doesn't wait through the same failing check again.
+  const unavailable = unavailableRedirect(
+    error,
+    request.nextUrl.pathname + request.nextUrl.search,
+  );
+  if (unavailable) return NextResponse.redirect(new URL(unavailable, request.url));
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
+  // Not the unavailable screen itself: checking auth there would only wait again.
+  matcher: ["/((?!unavailable|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
 };

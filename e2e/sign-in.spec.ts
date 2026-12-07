@@ -52,3 +52,10 @@ test("a sign-in return path can't point at another site", async ({ page }) => {
   await page.goto("/auth/callback?error=access_denied&next=https%3A%2F%2Felsewhere.example");
   await expect(page).toHaveURL(/\/sign-in\?error=signin&next=%2F$/);
 });
+
+test("the unavailable screen's retry link can't leave the site", async ({ page }) => {
+  await page.goto("/unavailable?next=%2F%09%2Felsewhere.example");
+  await expect(page.getByRole("link", { name: "Try again" })).toHaveAttribute("href", "/");
+  await page.goto("/unavailable?next=%2Fteam");
+  await expect(page.getByRole("link", { name: "Try again" })).toHaveAttribute("href", "/team");
+});

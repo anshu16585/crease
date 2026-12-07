@@ -1,7 +1,7 @@
 import "server-only";
-import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import type { Db } from "@/lib/supabase/server";
+import { unavailableRedirect } from "@/lib/unavailable";
 
 /**
  * The signed-in person's id, verified by the auth server, or null when signed
@@ -10,9 +10,8 @@ import type { Db } from "@/lib/supabase/server";
  */
 export async function currentUserId(db: Db, returnTo: string): Promise<string | null> {
   const { data, error } = await db.auth.getClaims();
-  if (error && isAuthRetryableFetchError(error)) {
-    redirect(`/unavailable?next=${encodeURIComponent(returnTo)}`);
-  }
+  const unavailable = unavailableRedirect(error, returnTo);
+  if (unavailable) redirect(unavailable);
   return data?.claims.sub ?? null;
 }
 
