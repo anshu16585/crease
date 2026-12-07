@@ -11,6 +11,10 @@ describe("safeNextPath", () => {
     ["//elsewhere.example", "/"],
     ["/\\elsewhere.example", "/"],
     ["join", "/"],
+    ["/\t/elsewhere.example", "/"],
+    ["/\n/elsewhere.example", "/"],
+    ["/ /elsewhere.example", "/"],
+    ["/join/abc?next=%2Fteam", "/join/abc?next=%2Fteam"],
   ])("%j → %j", (input, expected) => {
     expect(safeNextPath(input)).toBe(expected);
   });
