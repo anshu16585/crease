@@ -1,0 +1,9 @@
+# pnpm downloads this Node version for the project's own scripts.
+useNodeVersion: 24.23.0
+savePrefix: ""
+
+onlyBuiltDependencies:
+  - supabase
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver

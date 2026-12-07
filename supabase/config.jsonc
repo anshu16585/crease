@@ -1,0 +1,42 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "crease",
+
+  // Ports are 553xx, not the default 543xx, so this stack runs beside other projects' stacks.
+  "api": {
+    "enabled": true,
+    "port": 55321,
+    "schemas": ["public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000
+    // auto_expose_new_tables is left at the hosted default (true), so local
+    // tests see the same grants as production. Migrations revoke what they
+    // don't intend to expose.
+  },
+
+  "db": {
+    "port": 55322,
+    "shadow_port": 55320,
+    "major_version": 17,
+    // No seed file: tests create the invented people they need.
+    "seed": { "enabled": false }
+  },
+
+  "auth": {
+    "enabled": true,
+    "site_url": "http://localhost:3200",
+    "additional_redirect_urls": ["http://localhost:3200/auth/callback"],
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    // Email sign-in stays off until custom SMTP exists. The sign-in screen reads this setting.
+    "email": { "enabled": false }
+  },
+
+  // Services this app doesn't use yet.
+  "realtime": { "enabled": false },
+  "studio": { "enabled": false },
+  "local_smtp": { "enabled": false },
+  "storage": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false }
+}

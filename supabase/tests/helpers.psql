@@ -1,0 +1,53 @@
+-- Shared by every database test. Runs inside the test's own transaction, so
+-- everything here is rolled back with it. People are invented.
+create schema tests;
+grant usage on schema tests to anon, authenticated;
+
+create table tests.people (handle text primary key, id uuid not null);
+
+create function tests.id(p_handle text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select id from tests.people where handle = p_handle;
+$$;
+grant execute on function tests.id(text) to anon, authenticated;
+
+-- Creates a login (and so its profile) with an invented name.
+create function tests.person(p_handle text, p_name text default null) returns uuid
+language plpgsql set search_path = '' as $$
+declare v_id uuid := gen_random_uuid();
+begin
+  insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+  values ('00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated',
+          p_handle || '@example.test', jsonb_build_object('full_name', p_name), now(), now());
+  insert into tests.people values (p_handle, v_id);
+  return v_id;
+end;
+$$;
+
+create function tests.team(p_name text) returns uuid
+language sql set search_path = '' as $$
+  insert into public.teams (name, league, season) values (p_name, 'MWCL', '2027') returning id;
+$$;
+
+create function tests.member(
+  p_team uuid, p_handle text, p_roles public.team_role[],
+  p_status public.member_status default 'active'
+) returns void
+language sql set search_path = '' as $$
+  insert into public.team_members (team_id, user_id, roles, status)
+  values (p_team, tests.id(p_handle), p_roles, p_status);
+$$;
+
+-- Become a signed-in person for the statements that follow; `reset role` ends it.
+create function tests.act_as(p_handle text) returns void
+language plpgsql set search_path = '' as $$
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', tests.id(p_handle), 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+end;
+$$;
+
+-- Starts from no teams, whatever the local database holds.
+delete from public.teams;
+delete from private.setup_code;

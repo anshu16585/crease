@@ -1,0 +1,21 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+*.pem
+*.log
+
+# Secrets stay out of the repo; .env.example lists the names
+.env*
+!.env.example
+
+.vercel/
+supabase/.temp/
+supabase/.branches/
+/e2e/.auth/
